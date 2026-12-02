@@ -370,3 +370,30 @@ test("write validates its options", async () => {
   assert.throws(() => runtime.write(true), TypeError);
   assert.ok(runtime.write({}).length > 0);
 });
+
+test("a buffer above 2 GiB round-trips: the loader reads addresses as unsigned", async () => {
+  // the memory is grown past 2^31 before the call, so the allocator, which only ever grows
+  // the end, puts the request there: its address is negative as an i32
+  const seen = [];
+  await withInstance(
+    async (exports) => {
+      const runtime = await fresh();
+      const memory = exports().memory;
+      memory.grow(32768 - memory.buffer.byteLength / 65536 + 1);
+      assert.ok(memory.buffer.byteLength > 2 ** 31);
+      runtime.open(fixture);
+      const content = new Uint8Array(16 * 2 ** 20).map((_, i) => i % 251);
+      runtime.setEntry("big.bin", null, false, content);
+      assert.ok(seen.some((ptr) => ptr < 0), `no address at or above 2^31: ${seen}`);
+      assert.deepEqual(runtime.entry("./big.bin"), content);
+    },
+    (exports) => ({
+      ...exports,
+      omex_alloc: (len) => {
+        const ptr = exports.omex_alloc(len);
+        seen.push(ptr);
+        return ptr;
+      },
+    }),
+  );
+});
