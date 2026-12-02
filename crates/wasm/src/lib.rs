@@ -6,6 +6,12 @@
 //! object, in a browser, a Web Worker or node, and a page which wants two cores runs one
 //! instance per worker.
 //!
+//! # The memory
+//!
+//! The module declares no maximum of its linear memory: an instance may grow to the whole 32-bit
+//! address space, 4 GiB. An address or a length at or above 2^31 is an `i32` which is negative in
+//! JavaScript, so a loader reads every pointer and length it gets from an export with `>>> 0`.
+//!
 //! # The protocol
 //!
 //! ```text

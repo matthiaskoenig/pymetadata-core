@@ -44,6 +44,8 @@ All but `panic`, `trap` and `spent` leave the runtime usable, apart from the exc
 
 The module offers no way to clear its output buffer, so the loader replaces it with a harmless answer before every call and only reads a panic message from a trap of the call itself. A trap of that replacing call is reported as a plain `trap`, even when the module panicked, rather than risk reading what an earlier answer left, which may be bytes a member of the archive chose.
 
+The module declares no maximum for its linear memory, so an instance may use the whole 32-bit address space, 4 GiB (65536 pages), and the loader reads every address and length of the module as unsigned.
+
 Two limitations of 0.1.0: `open` takes no password, so an encrypted archive cannot be opened, and a member which inflates to more than 1 GiB is `refused`.
 
 ## What differs from the python package
