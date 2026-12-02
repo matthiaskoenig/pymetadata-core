@@ -347,12 +347,13 @@ export class Runtime {
    * The only way the loader reads or writes the memory, and never kept: any call into the module
    * can grow the memory and detach it.
    *
-   * @param {number} ptr
+   * @param {number} ptr An address as the module returned it: an i32, negative at or above 2^31.
    * @param {number} length
    * @returns {Uint8Array}
    */
   #view(ptr, length) {
-    return new Uint8Array(this.#exports.memory.buffer, ptr, length);
+    // the memory is 4 GiB at most and an address is unsigned: `>>> 0` reads the i32 as the u32 it is
+    return new Uint8Array(this.#exports.memory.buffer, ptr >>> 0, length >>> 0);
   }
 
   /**
@@ -362,7 +363,7 @@ export class Runtime {
    * @returns {number} The address, 0 for no bytes.
    */
   #stage(bytes) {
-    const ptr = this.#exports.omex_alloc(bytes.length);
+    const ptr = this.#exports.omex_alloc(bytes.length) >>> 0;
     if (bytes.length === 0) return 0;
     if (ptr === 0) {
       throw new OmexError(
@@ -381,7 +382,7 @@ export class Runtime {
    * @returns {Uint8Array}
    */
   #output() {
-    const length = this.#exports.omex_output_len();
+    const length = this.#exports.omex_output_len() >>> 0;
     if (length === 0) return new Uint8Array(0);
     return this.#view(this.#exports.omex_output_ptr(), length).slice();
   }
